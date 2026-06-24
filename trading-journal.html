@@ -1,0 +1,1476 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>XAUUSD Trading Journal</title>
+<style>
+/* =========================================================================
+   DESIGN-VARIABLEN
+   Zentrale Farb- und Stilwerte. Hier kannst du das gesamte Aussehen anpassen.
+   ========================================================================= */
+:root {
+  --bg:            #0d0f14;   /* Haupt-Hintergrund (fast schwarz) */
+  --bg-elev:       #161922;   /* Etwas hellere Flächen (Karten, Modal) */
+  --bg-elev-2:     #1d212c;   /* Noch eine Stufe heller (Inputs, Hover) */
+  --border:        #262b38;   /* Standard-Rahmenfarbe */
+  --text:          #e6e9ef;   /* Haupttextfarbe */
+  --text-dim:      #8a90a0;   /* Gedämpfter Text (Labels, Tageszahlen) */
+  --text-faint:    #565c6b;   /* Sehr dezenter Text */
+  --accent:        #4c8dff;   /* Akzentfarbe (Buttons, Links) */
+  --green:         #16c784;   /* Basis-Grün für Gewinne */
+  --red:           #ea3943;   /* Basis-Rot für Verluste */
+  --yellow:        #f0b90b;   /* Gelb (Fortschrittsbalken Mitte) */
+  --radius:        12px;      /* Standard-Eckenradius */
+  --radius-sm:     8px;
+  --shadow:        0 8px 30px rgba(0,0,0,0.5);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  padding: 24px;
+  -webkit-font-smoothing: antialiased;
+  min-height: 100vh;
+}
+
+/* Begrenzt die maximale Breite und zentriert den Inhalt */
+.app { max-width: 1200px; margin: 0 auto; }
+
+/* =========================================================================
+   TOOLBAR (oberste Leiste: Titel + Aktionsbuttons)
+   ========================================================================= */
+.toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.toolbar h1 {
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.3px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.toolbar h1 .badge {
+  background: linear-gradient(135deg, #f0b90b, #d4960a);
+  color: #1a1300;
+  font-size: 12px;
+  font-weight: 800;
+  padding: 3px 8px;
+  border-radius: 6px;
+  letter-spacing: 0.5px;
+}
+.toolbar-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* Allgemeines Button-Styling */
+.btn {
+  background: var(--bg-elev);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 8px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, transform 0.05s;
+  font-family: inherit;
+}
+.btn:hover { background: var(--bg-elev-2); border-color: #3a4150; }
+.btn:active { transform: translateY(1px); }
+.btn-primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn-primary:hover { background: #3d7af0; }
+.btn-danger { color: var(--red); border-color: rgba(234,57,67,0.4); }
+.btn-danger:hover { background: rgba(234,57,67,0.12); }
+
+/* =========================================================================
+   STATISTIK-LEISTE (Karten mit Kennzahlen)
+   ========================================================================= */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 12px;
+  margin-bottom: 24px;
+}
+.stat-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 16px;
+}
+.stat-card .label {
+  font-size: 11px;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  font-weight: 600;
+  margin-bottom: 6px;
+}
+.stat-card .value { font-size: 22px; font-weight: 700; letter-spacing: -0.5px; }
+.stat-card .sub { font-size: 11px; color: var(--text-faint); margin-top: 2px; }
+.pos { color: var(--green); }   /* positive Zahlen */
+.neg { color: var(--red); }     /* negative Zahlen */
+
+/* =========================================================================
+   MONATSZIEL (Fortschrittsbalken)
+   ========================================================================= */
+.goal-bar {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 14px 18px;
+  margin-bottom: 24px;
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  flex-wrap: wrap;
+}
+.goal-bar .goal-input-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--text-dim);
+  white-space: nowrap;
+}
+.goal-bar input {
+  width: 110px;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 7px 10px;
+  font-size: 13px;
+  font-family: inherit;
+}
+.goal-progress-wrap { flex: 1; min-width: 200px; }
+.goal-progress-head {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  margin-bottom: 6px;
+  color: var(--text-dim);
+}
+.goal-progress-track {
+  height: 12px;
+  background: var(--bg-elev-2);
+  border-radius: 99px;
+  overflow: hidden;
+}
+.goal-progress-fill {
+  height: 100%;
+  border-radius: 99px;
+  transition: width 0.4s ease, background 0.4s ease;
+  min-width: 2px;
+}
+
+/* =========================================================================
+   KALENDER-KOPF (Navigation: Pfeile + Monat/Jahr + "Heute")
+   ========================================================================= */
+.cal-header {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  margin-bottom: 16px;
+}
+.cal-header .month-title {
+  font-size: 22px;
+  font-weight: 700;
+  min-width: 200px;
+  text-align: center;
+  letter-spacing: -0.3px;
+}
+.nav-arrow {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  color: var(--text);
+  width: 38px;
+  height: 38px;
+  border-radius: var(--radius-sm);
+  font-size: 18px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: background 0.15s;
+}
+.nav-arrow:hover { background: var(--bg-elev-2); }
+.cal-header .today-btn { margin-left: 8px; }
+.weekend-toggle {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--text-dim);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  user-select: none;
+}
+
+/* =========================================================================
+   KALENDER-GITTER
+   ========================================================================= */
+.cal-weekdays {
+  display: grid;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.cal-weekdays div {
+  text-align: center;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  padding: 4px 0;
+}
+.cal-grid {
+  display: grid;
+  gap: 8px;
+}
+
+/* =========================================================================
+   EQUITY-KURVE (kumulierter Monatsgewinn als SVG-Liniendiagramm)
+   ========================================================================= */
+.equity-card {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px 18px;
+  margin-top: 24px;
+}
+.equity-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+.equity-head .title {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-dim);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+.equity-head .end-value { font-size: 18px; font-weight: 700; letter-spacing: -0.3px; }
+.equity-card svg { width: 100%; display: block; }
+.equity-empty {
+  color: var(--text-faint);
+  font-size: 13px;
+  text-align: center;
+  padding: 32px 0;
+}
+
+/* Eine einzelne Tageskachel */
+.day-cell {
+  aspect-ratio: 1 / 0.92;
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 8px 10px;
+  cursor: pointer;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.08s, box-shadow 0.15s, border-color 0.15s;
+  overflow: hidden;
+}
+.day-cell:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow);
+  border-color: #3a4150;
+}
+.day-cell.empty {           /* leere Platzhalter vor/nach dem Monat */
+  background: transparent;
+  border: none;
+  cursor: default;
+}
+.day-cell.empty:hover { transform: none; box-shadow: none; }
+.day-cell .day-num {
+  font-size: 12px;
+  color: var(--text-dim);
+  align-self: flex-end;
+  font-weight: 600;
+}
+.day-cell.today { border-color: var(--accent); border-width: 2px; }
+.day-cell .day-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1px;
+}
+.day-cell .day-pnl { font-size: 20px; font-weight: 800; letter-spacing: -0.5px; }
+.day-cell .day-trades { font-size: 11px; color: var(--text-dim); }
+.day-cell .day-winrate { font-size: 11px; color: var(--text-faint); }
+.day-cell .mood { position: absolute; top: 7px; left: 8px; font-size: 13px; }
+.day-cell .note-dot {
+  position: absolute;
+  bottom: 7px;
+  right: 8px;
+  width: 6px; height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+
+/* =========================================================================
+   MODAL (Tages-Eingabe)
+   ========================================================================= */
+.modal-overlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.65);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 100;
+  backdrop-filter: blur(3px);
+}
+.modal-overlay.open { display: flex; }
+.modal {
+  background: var(--bg-elev);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  width: 440px;
+  max-width: calc(100vw - 32px);
+  max-height: calc(100vh - 48px);
+  overflow-y: auto;
+  box-shadow: var(--shadow);
+}
+.modal-head {
+  padding: 18px 20px;
+  border-bottom: 1px solid var(--border);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.modal-head h2 { font-size: 16px; font-weight: 700; }
+.modal-head .close-x {
+  background: none; border: none; color: var(--text-dim);
+  font-size: 22px; cursor: pointer; line-height: 1;
+}
+.modal-body { padding: 20px; display: flex; flex-direction: column; gap: 14px; }
+.field { display: flex; flex-direction: column; gap: 5px; }
+.field label {
+  font-size: 12px; color: var(--text-dim); font-weight: 600;
+  text-transform: uppercase; letter-spacing: 0.4px;
+}
+.field input, .field textarea {
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 14px;
+  font-family: inherit;
+}
+.field input:focus, .field textarea:focus { outline: none; border-color: var(--accent); }
+.field textarea { resize: vertical; min-height: 60px; }
+.field-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; }
+.winrate-display {
+  font-size: 12px; color: var(--text-dim);
+}
+.winrate-display b { color: var(--text); }
+
+/* Stimmungs-Auswahl */
+.mood-picker { display: flex; gap: 10px; }
+.mood-option {
+  flex: 1;
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  font-size: 24px;
+  cursor: pointer;
+  text-align: center;
+  transition: border-color 0.15s, background 0.15s;
+}
+.mood-option:hover { background: #252a37; }
+.mood-option.selected { border-color: var(--accent); background: rgba(76,141,255,0.12); }
+
+.modal-foot {
+  padding: 16px 20px;
+  border-top: 1px solid var(--border);
+  display: flex;
+  gap: 10px;
+  justify-content: space-between;
+}
+
+/* =========================================================================
+   HILFSKLASSEN
+   ========================================================================= */
+.hidden { display: none !important; }
+.toast {
+  position: fixed;
+  bottom: 24px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--bg-elev-2);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 12px 20px;
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  box-shadow: var(--shadow);
+  z-index: 200;
+  opacity: 0;
+  transition: opacity 0.25s, transform 0.25s;
+  pointer-events: none;
+}
+.toast.show { opacity: 1; transform: translateX(-50%) translateY(-4px); }
+
+/* Responsives Verhalten für kleinere Bildschirme */
+@media (max-width: 760px) {
+  .stats-grid { grid-template-columns: repeat(2, 1fr); }
+}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== TOOLBAR ===================== -->
+  <div class="toolbar">
+    <h1><span class="badge">XAUUSD</span> Trading Journal</h1>
+    <div class="toolbar-actions">
+      <button class="btn" id="btnImportCsv">CSV importieren</button>
+      <button class="btn" id="btnExportJson">Daten exportieren</button>
+      <button class="btn" id="btnImportJson">Daten importieren</button>
+    </div>
+  </div>
+
+  <!-- ===================== STATISTIK-LEISTE ===================== -->
+  <div class="stats-grid" id="statsGrid"><!-- wird per JS befüllt --></div>
+
+  <!-- ===================== MONATSZIEL ===================== -->
+  <div class="goal-bar">
+    <div class="goal-input-wrap">
+      <span>Monatsziel:</span>
+      <input type="number" id="goalInput" placeholder="z.B. 5000" step="100"> €
+    </div>
+    <div class="goal-progress-wrap">
+      <div class="goal-progress-head">
+        <span id="goalLabel">Fortschritt</span>
+        <span id="goalPercent">0%</span>
+      </div>
+      <div class="goal-progress-track">
+        <div class="goal-progress-fill" id="goalFill" style="width:0%"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================== KALENDER-KOPF ===================== -->
+  <div class="cal-header">
+    <button class="nav-arrow" id="prevMonth">←</button>
+    <div class="month-title" id="monthTitle">Monat</div>
+    <button class="nav-arrow" id="nextMonth">→</button>
+    <button class="btn today-btn" id="todayBtn">Heute</button>
+    <label class="weekend-toggle">
+      <input type="checkbox" id="showWeekends"> Wochenenden zeigen
+    </label>
+  </div>
+
+  <!-- ===================== KALENDER-GITTER ===================== -->
+  <div class="cal-weekdays" id="calWeekdays"></div>
+  <div class="cal-grid" id="calGrid"></div>
+
+  <!-- ===================== EQUITY-KURVE ===================== -->
+  <div class="equity-card">
+    <div class="equity-head">
+      <span class="title">Equity-Kurve (kumuliert, dieser Monat)</span>
+      <span class="end-value" id="equityEnd">–</span>
+    </div>
+    <div id="equityChart"></div>
+  </div>
+
+</div>
+
+<!-- ===================== MODAL: TAGES-EINGABE ===================== -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h2 id="modalTitle">Tag bearbeiten</h2>
+      <button class="close-x" id="modalClose">&times;</button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label>Datum</label>
+        <input type="date" id="fDate">
+      </div>
+      <div class="field">
+        <label>P&amp;L (€)</label>
+        <input type="number" id="fPnl" step="0.01" placeholder="z.B. 847 oder -312">
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label>Trades gesamt</label>
+          <input type="number" id="fTotal" min="0" step="1" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Gewinn-Trades</label>
+          <input type="number" id="fWins" min="0" step="1" placeholder="0">
+        </div>
+        <div class="field">
+          <label>Verlust-Trades</label>
+          <input type="number" id="fLosses" min="0" step="1" placeholder="0">
+        </div>
+      </div>
+      <div class="winrate-display">Winrate: <b id="fWinrate">–</b></div>
+      <div class="field">
+        <label>Notiz / Kommentar</label>
+        <textarea id="fNote" placeholder="z.B. London Breakout funktionierte gut"></textarea>
+      </div>
+      <div class="field">
+        <label>Stimmung</label>
+        <div class="mood-picker" id="moodPicker">
+          <div class="mood-option" data-mood="good">😀</div>
+          <div class="mood-option" data-mood="okay">😐</div>
+          <div class="mood-option" data-mood="bad">😞</div>
+        </div>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button class="btn btn-danger" id="fDelete">Löschen</button>
+      <button class="btn btn-primary" id="fSave">Speichern</button>
+    </div>
+  </div>
+</div>
+
+<!-- verstecktes Datei-Input-Element für Importe -->
+<input type="file" id="fileInput" class="hidden" accept=".csv,.json">
+
+<!-- Toast-Benachrichtigung -->
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================================
+   XAUUSD TRADING JOURNAL — Logik
+   Alles in reinem JavaScript, keine externen Abhängigkeiten.
+   Daten werden im localStorage gespeichert.
+   ========================================================================= */
+
+// ---- Konstanten ----------------------------------------------------------
+const STORAGE_KEY = "xauusd_journal_v1";   // Schlüssel für die Tagesdaten
+const GOAL_KEY    = "xauusd_goals_v1";     // Schlüssel für Monatsziele
+const PREF_KEY    = "xauusd_prefs_v1";     // Schlüssel für Einstellungen (z.B. Wochenenden)
+
+const MONTHS = ["Januar","Februar","März","April","Mai","Juni",
+                "Juli","August","September","Oktober","November","Dezember"];
+const WEEKDAYS_FULL = ["Mo","Di","Mi","Do","Fr","Sa","So"];
+
+// ---- Zustand (State) -----------------------------------------------------
+// data: Objekt mit Schlüssel "YYYY-MM-DD" -> { pnl, total, wins, losses, note, mood }
+let data        = loadData();
+let goals       = loadGoals();        // Objekt "YYYY-MM" -> Zielbetrag
+let prefs       = loadPrefs();        // { showWeekends: bool }
+let viewYear, viewMonth;              // aktuell angezeigter Monat (0-basiert)
+let editingKey  = null;               // Datums-Schlüssel des gerade bearbeiteten Tages
+let selectedMood = null;              // aktuell gewählte Stimmung im Modal
+
+// Heute auf den aktuellen Monat setzen
+(function initView(){
+  const now = new Date();
+  viewYear  = now.getFullYear();
+  viewMonth = now.getMonth();
+})();
+
+/* =========================================================================
+   SPEICHER-FUNKTIONEN (localStorage)
+   ========================================================================= */
+function loadData()  { try { return JSON.parse(localStorage.getItem(STORAGE_KEY)) || {}; } catch(e){ return {}; } }
+function saveData()  { localStorage.setItem(STORAGE_KEY, JSON.stringify(data)); }
+function loadGoals() { try { return JSON.parse(localStorage.getItem(GOAL_KEY)) || {}; } catch(e){ return {}; } }
+function saveGoals() { localStorage.setItem(GOAL_KEY, JSON.stringify(goals)); }
+function loadPrefs() { try { return JSON.parse(localStorage.getItem(PREF_KEY)) || {showWeekends:false}; } catch(e){ return {showWeekends:false}; } }
+function savePrefs() { localStorage.setItem(PREF_KEY, JSON.stringify(prefs)); }
+
+/* =========================================================================
+   HILFSFUNKTIONEN
+   ========================================================================= */
+
+// Erzeugt einen Datums-Schlüssel "YYYY-MM-DD" aus Jahr, Monat (0-basiert), Tag
+function dateKey(y, m, d) {
+  return y + "-" + String(m+1).padStart(2,"0") + "-" + String(d).padStart(2,"0");
+}
+
+// Wandelt ein Date-Objekt in den Schlüssel "YYYY-MM-DD" um
+function dateToKey(dt) { return dateKey(dt.getFullYear(), dt.getMonth(), dt.getDate()); }
+
+// Monats-Schlüssel "YYYY-MM"
+function monthKey(y, m) { return y + "-" + String(m+1).padStart(2,"0"); }
+
+// Formatiert einen Betrag als €-String mit Vorzeichen, z.B. "+847€" / "-312€"
+function fmtEuro(n, withSign=true) {
+  const rounded = Math.round(n);
+  const sign = rounded > 0 ? "+" : (rounded < 0 ? "−" : "");
+  const abs = Math.abs(rounded).toLocaleString("de-DE");
+  if (!withSign) return rounded.toLocaleString("de-DE") + "€";
+  return sign + abs + "€";
+}
+
+// Gibt die CSS-Klasse pos/neg/"" je nach Vorzeichen zurück
+function signClass(n) { return n > 0 ? "pos" : (n < 0 ? "neg" : ""); }
+
+// Berechnet den Wochentag-Index Mo=0 ... So=6 für ein Datum
+function mondayIndex(dt) { return (dt.getDay() + 6) % 7; }
+
+// ISO-Kalenderwoche (für Wochen-Statistiken). Gibt "YYYY-Www" zurück.
+function isoWeekKey(dt) {
+  const d = new Date(Date.UTC(dt.getFullYear(), dt.getMonth(), dt.getDate()));
+  const dayNum = (d.getUTCDay() + 6) % 7;     // Mo=0
+  d.setUTCDate(d.getUTCDate() - dayNum + 3);  // auf Donnerstag der Woche
+  const firstThursday = new Date(Date.UTC(d.getUTCFullYear(), 0, 4));
+  const week = 1 + Math.round(((d - firstThursday) / 86400000 - 3 + ((firstThursday.getUTCDay()+6)%7)) / 7);
+  return d.getUTCFullYear() + "-W" + String(week).padStart(2,"0");
+}
+
+// Berechnet die Winrate (%) eines Tages-Eintrags
+function dayWinrate(entry) {
+  if (!entry || !entry.total || entry.total <= 0) return null;
+  return (entry.wins / entry.total) * 100;
+}
+
+// Kurze Benachrichtigung einblenden
+let toastTimer = null;
+function toast(msg) {
+  const el = document.getElementById("toast");
+  el.textContent = msg;
+  el.classList.add("show");
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove("show"), 2200);
+}
+
+/* =========================================================================
+   FARB-SKALIERUNG DER KACHELN
+   Die Intensität skaliert relativ zum größten Gewinn/Verlust im Monat.
+   ========================================================================= */
+
+// Ermittelt den maximalen Gewinn und maximalen Verlust (Betrag) im sichtbaren Monat
+function monthExtremes() {
+  let maxWin = 0, maxLoss = 0;
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate(); // Tage im Monat
+  for (let d = 1; d <= dim; d++) {
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (!e || typeof e.pnl !== "number") continue;
+    if (e.pnl > 0) maxWin  = Math.max(maxWin,  e.pnl);
+    if (e.pnl < 0) maxLoss = Math.max(maxLoss, -e.pnl);
+  }
+  return { maxWin, maxLoss };
+}
+
+// Liefert eine Hintergrundfarbe (rgba) für eine Kachel anhand von pnl + Monats-Extremen
+function cellColor(pnl, ext) {
+  if (pnl === 0 || pnl == null) return null; // neutral -> Standardhintergrund
+  // Intensität zwischen 0.12 (klein) und 0.85 (groß), relativ skaliert
+  let intensity;
+  if (pnl > 0) {
+    intensity = ext.maxWin  > 0 ? pnl / ext.maxWin   : 1;
+  } else {
+    intensity = ext.maxLoss > 0 ? -pnl / ext.maxLoss : 1;
+  }
+  const alpha = 0.14 + Math.min(intensity, 1) * 0.66;
+  // Grün (22,199,132) bzw. Rot (234,57,67)
+  return pnl > 0
+    ? `rgba(22,199,132,${alpha.toFixed(3)})`
+    : `rgba(234,57,67,${alpha.toFixed(3)})`;
+}
+
+/* =========================================================================
+   KALENDER RENDERN
+   ========================================================================= */
+function renderCalendar() {
+  // Kopfzeile (Monat + Jahr)
+  document.getElementById("monthTitle").textContent = MONTHS[viewMonth] + " " + viewYear;
+
+  // Wochentage-Überschriften (mit/ohne Wochenende)
+  const days = prefs.showWeekends ? WEEKDAYS_FULL : WEEKDAYS_FULL.slice(0,5);
+  const cols = days.length;
+  const wd = document.getElementById("calWeekdays");
+  const grid = document.getElementById("calGrid");
+  wd.innerHTML = "";
+  grid.innerHTML = "";
+  // Spaltenanzahl im Gitter setzen
+  const colStyle = `repeat(${cols}, 1fr)`;
+  wd.style.gridTemplateColumns = colStyle;
+  grid.style.gridTemplateColumns = colStyle;
+  days.forEach(d => { const el = document.createElement("div"); el.textContent = d; wd.appendChild(el); });
+
+  const ext = monthExtremes();                            // für Farbskalierung
+  const firstDay  = new Date(viewYear, viewMonth, 1);
+  const startIdx  = mondayIndex(firstDay);                // Wochentag des 1. (Mo=0)
+  const daysInMonth = new Date(viewYear, viewMonth+1, 0).getDate();
+  const todayKey  = dateToKey(new Date());
+
+  // Leere Platzhalter am Monatsanfang.
+  // Bei ausgeblendeten Wochenenden überspringen wir Sa/So komplett.
+  for (let i = 0; i < startIdx; i++) {
+    if (!prefs.showWeekends && i >= 5) continue; // Sa/So-Lücke nicht zeichnen
+    grid.appendChild(makeEmptyCell());
+  }
+
+  // Tageskacheln
+  for (let d = 1; d <= daysInMonth; d++) {
+    const dt  = new Date(viewYear, viewMonth, d);
+    const wdi = mondayIndex(dt);
+    if (!prefs.showWeekends && wdi >= 5) continue; // Wochenende auslassen
+    grid.appendChild(makeDayCell(d, dt, ext, todayKey));
+  }
+
+  renderStats();
+  renderGoal();
+  renderEquityChart();
+}
+
+/* =========================================================================
+   EQUITY-KURVE ZEICHNEN
+   Zeigt den kumulierten P&L-Verlauf über die Tage des angezeigten Monats
+   als SVG-Liniendiagramm (selbst gezeichnet, keine externe Bibliothek).
+   ========================================================================= */
+function renderEquityChart() {
+  const container = document.getElementById("equityChart");
+  const endEl = document.getElementById("equityEnd");
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+
+  // Kumulierten Verlauf über alle Tage des Monats aufbauen.
+  // Punkte werden nur für Handelstage erzeugt; der Wert läuft dazwischen flach weiter.
+  let cum = 0;
+  let hasData = false;
+  const points = [];                 // { day, value }
+  for (let d = 1; d <= dim; d++) {
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (e && typeof e.pnl === "number" && e.pnl !== 0) hasData = true;
+    if (e && typeof e.pnl === "number") cum += e.pnl;
+    points.push({ day: d, value: cum });
+  }
+
+  // Endwert in der Kopfzeile anzeigen
+  endEl.textContent = hasData ? fmtEuro(cum) : "–";
+  endEl.className = "end-value " + (hasData ? signClass(cum) : "");
+
+  if (!hasData) {
+    container.innerHTML = '<div class="equity-empty">Noch keine Trades in diesem Monat.</div>';
+    return;
+  }
+
+  // --- Geometrie des Diagramms ---
+  const W = 1000, H = 240;                 // viewBox-Maße (skaliert responsiv)
+  const padL = 56, padR = 16, padT = 16, padB = 26;
+  const innerW = W - padL - padR;
+  const innerH = H - padT - padB;
+
+  const minV = Math.min(0, ...points.map(p => p.value));
+  const maxV = Math.max(0, ...points.map(p => p.value));
+  const range = (maxV - minV) || 1;
+
+  // Umrechnung Tag/Wert -> Pixelkoordinaten
+  const xOf = (day) => padL + (dim === 1 ? 0 : (day - 1) / (dim - 1) * innerW);
+  const yOf = (val) => padT + (1 - (val - minV) / range) * innerH;
+
+  const yZero = yOf(0);
+
+  // Linien- und Flächenpfade aufbauen
+  let line = "", area = "";
+  points.forEach((p, i) => {
+    const x = xOf(p.day), y = yOf(p.value);
+    line += (i === 0 ? "M" : "L") + x.toFixed(1) + " " + y.toFixed(1) + " ";
+  });
+  // Fläche schließt zur Nulllinie
+  area = line + "L" + xOf(points[points.length-1].day).toFixed(1) + " " + yZero.toFixed(1) +
+         " L" + xOf(points[0].day).toFixed(1) + " " + yZero.toFixed(1) + " Z";
+
+  // Farbe nach Endwert (grün/rot)
+  const positive = cum >= 0;
+  const stroke = positive ? "var(--green)" : "var(--red)";
+  const fillTop = positive ? "rgba(22,199,132,0.28)" : "rgba(234,57,67,0.28)";
+
+  // Y-Achsen-Hilfslinien (0, min, max)
+  const yTicks = Array.from(new Set([minV, 0, maxV]));
+
+  // Datenpunkte nur für tatsächliche Handelstage markieren
+  let dots = "";
+  for (let i = 0; i < points.length; i++) {
+    const d = points[i].day;
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (e && typeof e.pnl === "number" && e.pnl !== 0) {
+      dots += `<circle cx="${xOf(d).toFixed(1)}" cy="${yOf(points[i].value).toFixed(1)}" r="3" fill="${stroke}"/>`;
+    }
+  }
+
+  // X-Achsen-Beschriftung (ein paar Tagesmarken)
+  const xLabelDays = [1, Math.ceil(dim/2), dim].filter((v,i,a) => a.indexOf(v) === i);
+  let xLabels = "";
+  xLabelDays.forEach(d => {
+    xLabels += `<text x="${xOf(d).toFixed(1)}" y="${H-8}" fill="var(--text-faint)" font-size="11" text-anchor="middle">${d}.</text>`;
+  });
+
+  let yGrid = "", yLabels = "";
+  yTicks.forEach(v => {
+    const y = yOf(v).toFixed(1);
+    const isZero = v === 0;
+    yGrid += `<line x1="${padL}" y1="${y}" x2="${W-padR}" y2="${y}" stroke="${isZero ? 'var(--text-faint)' : 'var(--border)'}" stroke-width="1" stroke-dasharray="${isZero ? '0' : '3 4'}"/>`;
+    yLabels += `<text x="${padL-8}" y="${(parseFloat(y)+4).toFixed(1)}" fill="var(--text-faint)" font-size="11" text-anchor="end">${fmtEuro(v)}</text>`;
+  });
+
+  const gradId = "eqGrad_" + (positive ? "p" : "n");
+  container.innerHTML = `
+    <svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" role="img" aria-label="Equity-Kurve">
+      <defs>
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="${fillTop}"/>
+          <stop offset="100%" stop-color="transparent"/>
+        </linearGradient>
+      </defs>
+      ${yGrid}
+      <path d="${area}" fill="url(#${gradId})"/>
+      <path d="${line}" fill="none" stroke="${stroke}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>
+      ${dots}
+      ${yLabels}
+      ${xLabels}
+    </svg>`;
+}
+
+// Erzeugt eine leere Platzhalter-Kachel
+function makeEmptyCell() {
+  const c = document.createElement("div");
+  c.className = "day-cell empty";
+  return c;
+}
+
+// Erzeugt eine Tageskachel mit allen Inhalten
+function makeDayCell(d, dt, ext, todayKey) {
+  const key = dateKey(viewYear, viewMonth, d);
+  const e   = data[key];
+  const cell = document.createElement("div");
+  cell.className = "day-cell";
+  if (key === todayKey) cell.classList.add("today");
+
+  // Einfärben nach P&L
+  if (e && typeof e.pnl === "number" && e.pnl !== 0) {
+    const col = cellColor(e.pnl, ext);
+    if (col) {
+      cell.style.background = col;
+      cell.style.borderColor = e.pnl > 0 ? "rgba(22,199,132,0.4)" : "rgba(234,57,67,0.4)";
+    }
+  }
+
+  // Tageszahl oben rechts
+  const num = document.createElement("div");
+  num.className = "day-num";
+  num.textContent = d;
+  cell.appendChild(num);
+
+  // Stimmungs-Emoji oben links (falls vorhanden)
+  if (e && e.mood) {
+    const m = document.createElement("div");
+    m.className = "mood";
+    m.textContent = e.mood === "good" ? "😀" : (e.mood === "okay" ? "😐" : "😞");
+    cell.appendChild(m);
+  }
+
+  // Körper: P&L, Trades, Winrate
+  const body = document.createElement("div");
+  body.className = "day-body";
+  if (e && typeof e.pnl === "number") {
+    const pnl = document.createElement("div");
+    pnl.className = "day-pnl " + signClass(e.pnl);
+    pnl.textContent = fmtEuro(e.pnl);
+    body.appendChild(pnl);
+
+    if (e.total > 0) {
+      const tr = document.createElement("div");
+      tr.className = "day-trades";
+      tr.textContent = e.total + (e.total === 1 ? " trade" : " trades");
+      body.appendChild(tr);
+
+      const wr = dayWinrate(e);
+      if (wr !== null) {
+        const wrEl = document.createElement("div");
+        wrEl.className = "day-winrate";
+        wrEl.textContent = wr.toFixed(1) + "%";
+        body.appendChild(wrEl);
+      }
+    }
+  }
+  cell.appendChild(body);
+
+  // Notiz-Indikator (kleiner Punkt unten rechts)
+  if (e && e.note && e.note.trim()) {
+    const dot = document.createElement("div");
+    dot.className = "note-dot";
+    dot.title = e.note;
+    cell.appendChild(dot);
+  }
+
+  // Klick öffnet das Bearbeitungs-Modal
+  cell.addEventListener("click", () => openModal(key));
+  return cell;
+}
+
+/* =========================================================================
+   STATISTIK-LEISTE RENDERN
+   ========================================================================= */
+function renderStats() {
+  const now = new Date();
+
+  // --- P&L diese Woche (laufende ISO-Woche) ---
+  const thisWeekKey = isoWeekKey(now);
+  let weekPnl = 0;
+  for (const k in data) {
+    const dt = new Date(k);
+    if (isoWeekKey(dt) === thisWeekKey && typeof data[k].pnl === "number") weekPnl += data[k].pnl;
+  }
+
+  // --- P&L dieser (angezeigter) Monat ---
+  let monthPnl = 0;
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  for (let d = 1; d <= dim; d++) {
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (e && typeof e.pnl === "number") monthPnl += e.pnl;
+  }
+
+  // --- P&L dieses Jahr (angezeigtes Jahr) ---
+  let yearPnl = 0;
+  for (const k in data) {
+    if (k.startsWith(viewYear + "-") && typeof data[k].pnl === "number") yearPnl += data[k].pnl;
+  }
+
+  // --- Gesamt-Winrate (alle Trades, gesamte Historie) ---
+  let totalWins = 0, totalTrades = 0;
+  for (const k in data) {
+    const e = data[k];
+    if (e.total > 0) { totalWins += (e.wins || 0); totalTrades += e.total; }
+  }
+  const totalWinrate = totalTrades > 0 ? (totalWins / totalTrades * 100) : null;
+
+  // --- Durchschnittlicher Gewinn-Tag / Verlust-Tag (gesamte Historie) ---
+  let winSum = 0, winCount = 0, lossSum = 0, lossCount = 0;
+  for (const k in data) {
+    const p = data[k].pnl;
+    if (typeof p !== "number" || p === 0) continue;
+    if (p > 0) { winSum += p; winCount++; } else { lossSum += p; lossCount++; }
+  }
+  const avgWin  = winCount  > 0 ? winSum  / winCount  : 0;
+  const avgLoss = lossCount > 0 ? lossSum / lossCount : 0;
+
+  // --- Aktuelle Gewinn-Streak (aufeinanderfolgende grüne Handelstage bis heute) ---
+  const streak = currentWinStreak();
+
+  // --- Beste Woche im aktuellen (angezeigten) Monat ---
+  const weekTotals = {};
+  for (let d = 1; d <= dim; d++) {
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (!e || typeof e.pnl !== "number") continue;
+    const wk = isoWeekKey(new Date(viewYear, viewMonth, d));
+    weekTotals[wk] = (weekTotals[wk] || 0) + e.pnl;
+  }
+  let bestWeek = null;
+  for (const wk in weekTotals) {
+    if (bestWeek === null || weekTotals[wk] > bestWeek) bestWeek = weekTotals[wk];
+  }
+
+  // --- Karten zusammenbauen ---
+  const cards = [
+    { label: "P&L diese Woche",  value: fmtEuro(weekPnl),  cls: signClass(weekPnl) },
+    { label: "P&L dieser Monat", value: fmtEuro(monthPnl), cls: signClass(monthPnl) },
+    { label: "P&L dieses Jahr",  value: fmtEuro(yearPnl),  cls: signClass(yearPnl), sub: viewYear },
+    { label: "Gesamt-Winrate",   value: totalWinrate === null ? "–" : totalWinrate.toFixed(1)+"%",
+      sub: totalTrades + " Trades" },
+    { label: "Ø Gewinn-Tag",     value: fmtEuro(avgWin),  cls: "pos", sub: winCount+" Tage" },
+    { label: "Ø Verlust-Tag",    value: fmtEuro(avgLoss), cls: "neg", sub: lossCount+" Tage" },
+    { label: "Gewinn-Streak",    value: streak + (streak === 1 ? " Tag" : " Tage"),
+      cls: streak > 0 ? "pos" : "", sub: "in Folge" },
+    { label: "Beste Woche (Monat)", value: bestWeek === null ? "–" : fmtEuro(bestWeek),
+      cls: bestWeek === null ? "" : signClass(bestWeek) },
+  ];
+
+  const grid = document.getElementById("statsGrid");
+  grid.innerHTML = "";
+  cards.forEach(c => {
+    const el = document.createElement("div");
+    el.className = "stat-card";
+    el.innerHTML = `
+      <div class="label">${c.label}</div>
+      <div class="value ${c.cls||""}">${c.value}</div>
+      ${c.sub ? `<div class="sub">${c.sub}</div>` : ""}`;
+    grid.appendChild(el);
+  });
+}
+
+// Berechnet die aktuelle Serie aufeinanderfolgender Gewinn-Tage.
+// Wir gehen von heute rückwärts und zählen Tage mit P&L > 0.
+// Tage ohne Eintrag (kein Trading) unterbrechen die Streak NICHT,
+// ein Verlust-Tag (P&L < 0) beendet sie.
+function currentWinStreak() {
+  let streak = 0;
+  const cursor = new Date();
+  // Bis zu 366 Tage zurückblicken
+  for (let i = 0; i < 366; i++) {
+    const key = dateToKey(cursor);
+    const e = data[key];
+    if (e && typeof e.pnl === "number") {
+      if (e.pnl > 0) streak++;
+      else if (e.pnl < 0) break;   // Verlusttag beendet die Streak
+      // pnl === 0 (Breakeven): zählt nicht, unterbricht aber auch nicht
+    }
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+/* =========================================================================
+   MONATSZIEL RENDERN
+   ========================================================================= */
+function renderGoal() {
+  const mk = monthKey(viewYear, viewMonth);
+  const goal = goals[mk] || 0;
+  document.getElementById("goalInput").value = goal > 0 ? goal : "";
+
+  // erreichter Gewinn im Monat
+  let monthPnl = 0;
+  const dim = new Date(viewYear, viewMonth+1, 0).getDate();
+  for (let d = 1; d <= dim; d++) {
+    const e = data[dateKey(viewYear, viewMonth, d)];
+    if (e && typeof e.pnl === "number") monthPnl += e.pnl;
+  }
+
+  const fill = document.getElementById("goalFill");
+  const pctEl = document.getElementById("goalPercent");
+  const lblEl = document.getElementById("goalLabel");
+
+  if (goal <= 0) {
+    fill.style.width = "0%";
+    pctEl.textContent = "kein Ziel gesetzt";
+    lblEl.textContent = "Fortschritt";
+    fill.style.background = "var(--border)";
+    return;
+  }
+
+  const pct = (monthPnl / goal) * 100;
+  const clamped = Math.max(0, Math.min(pct, 100));
+  fill.style.width = clamped + "%";
+  pctEl.textContent = Math.round(pct) + "%";
+  lblEl.textContent = fmtEuro(monthPnl, false) + " / " + goal.toLocaleString("de-DE") + "€";
+
+  // Farbe: rot < 40% < gelb < 80% < grün
+  let color;
+  if (pct < 40)      color = "var(--red)";
+  else if (pct < 80) color = "var(--yellow)";
+  else               color = "var(--green)";
+  fill.style.background = color;
+}
+
+/* =========================================================================
+   MODAL: ÖFFNEN, SPEICHERN, LÖSCHEN
+   ========================================================================= */
+function openModal(key) {
+  editingKey = key;
+  const e = data[key] || {};
+  const [y,m,d] = key.split("-").map(Number);
+
+  document.getElementById("modalTitle").textContent =
+    d + ". " + MONTHS[m-1] + " " + y;
+  document.getElementById("fDate").value   = key;
+  document.getElementById("fPnl").value     = (typeof e.pnl === "number") ? e.pnl : "";
+  document.getElementById("fTotal").value   = e.total  != null ? e.total  : "";
+  document.getElementById("fWins").value    = e.wins   != null ? e.wins   : "";
+  document.getElementById("fLosses").value  = e.losses != null ? e.losses : "";
+  document.getElementById("fNote").value    = e.note   || "";
+
+  // Stimmung setzen
+  selectedMood = e.mood || null;
+  updateMoodUI();
+  updateWinrateDisplay();
+
+  document.getElementById("modalOverlay").classList.add("open");
+}
+
+function closeModal() {
+  document.getElementById("modalOverlay").classList.remove("open");
+  editingKey = null;
+  selectedMood = null;
+}
+
+// Markiert das gewählte Stimmungs-Emoji
+function updateMoodUI() {
+  document.querySelectorAll(".mood-option").forEach(opt => {
+    opt.classList.toggle("selected", opt.dataset.mood === selectedMood);
+  });
+}
+
+// Aktualisiert die Live-Winrate-Anzeige im Modal
+function updateWinrateDisplay() {
+  const total = parseInt(document.getElementById("fTotal").value) || 0;
+  const wins  = parseInt(document.getElementById("fWins").value)  || 0;
+  const el = document.getElementById("fWinrate");
+  el.textContent = total > 0 ? (wins/total*100).toFixed(1) + "%  (" + wins + "/" + total + ")" : "–";
+}
+
+function saveDay() {
+  if (!editingKey) return;
+  const key = document.getElementById("fDate").value || editingKey;
+
+  const pnlRaw = document.getElementById("fPnl").value;
+  const entry = {
+    pnl:    pnlRaw === "" ? 0 : parseFloat(pnlRaw),
+    total:  parseInt(document.getElementById("fTotal").value)  || 0,
+    wins:   parseInt(document.getElementById("fWins").value)   || 0,
+    losses: parseInt(document.getElementById("fLosses").value) || 0,
+    note:   document.getElementById("fNote").value.trim(),
+    mood:   selectedMood,
+  };
+
+  // Wenn das Datum im Modal geändert wurde, alten Eintrag entfernen
+  if (key !== editingKey) delete data[editingKey];
+
+  data[key] = entry;
+  saveData();
+  closeModal();
+  renderCalendar();
+  toast("Gespeichert ✓");
+}
+
+function deleteDay() {
+  if (!editingKey) return;
+  if (data[editingKey]) {
+    delete data[editingKey];
+    saveData();
+    toast("Eintrag gelöscht");
+  }
+  closeModal();
+  renderCalendar();
+}
+
+/* =========================================================================
+   CSV-IMPORT
+   Flexibler Parser: erkennt gängige Spaltennamen für Datum, P&L und Trades.
+   ========================================================================= */
+
+// Einfacher CSV-Zeilen-Parser, der Anführungszeichen und Kommas berücksichtigt
+function parseCsvLine(line) {
+  const result = [];
+  let cur = "", inQuotes = false;
+  for (let i = 0; i < line.length; i++) {
+    const ch = line[i];
+    if (inQuotes) {
+      if (ch === '"' && line[i+1] === '"') { cur += '"'; i++; }
+      else if (ch === '"') inQuotes = false;
+      else cur += ch;
+    } else {
+      if (ch === '"') inQuotes = true;
+      else if (ch === "," || ch === ";" || ch === "\t") { result.push(cur); cur = ""; }
+      else cur += ch;
+    }
+  }
+  result.push(cur);
+  return result.map(s => s.trim());
+}
+
+// Erkennt das Trennzeichen (Komma, Semikolon oder Tab) anhand der Kopfzeile
+function detectDelimiter(headerLine) {
+  const counts = { ",": (headerLine.match(/,/g)||[]).length,
+                   ";": (headerLine.match(/;/g)||[]).length,
+                   "\t":(headerLine.match(/\t/g)||[]).length };
+  return Object.keys(counts).reduce((a,b) => counts[a] >= counts[b] ? a : b);
+}
+
+// Findet den Spaltenindex anhand mehrerer möglicher Bezeichnungen
+function findCol(headers, candidates) {
+  const lower = headers.map(h => h.toLowerCase().trim());
+  for (const cand of candidates) {
+    const idx = lower.findIndex(h => h === cand || h.includes(cand));
+    if (idx !== -1) return idx;
+  }
+  return -1;
+}
+
+// Wandelt verschiedene Datumsformate in den Schlüssel "YYYY-MM-DD" um
+function normalizeDate(str) {
+  if (!str) return null;
+  str = str.trim();
+  // Nur den Datumsteil nehmen, falls Uhrzeit dabei ist
+  str = str.split(/[ T]/)[0];
+
+  // Bereits ISO: YYYY-MM-DD oder YYYY/MM/DD
+  let m = str.match(/^(\d{4})[-/.](\d{1,2})[-/.](\d{1,2})$/);
+  if (m) return `${m[1]}-${m[2].padStart(2,"0")}-${m[3].padStart(2,"0")}`;
+
+  // Deutsch/europäisch: DD.MM.YYYY oder DD/MM/YYYY
+  m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{4})$/);
+  if (m) return `${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+
+  // Zweistelliges Jahr DD.MM.YY
+  m = str.match(/^(\d{1,2})[-/.](\d{1,2})[-/.](\d{2})$/);
+  if (m) return `20${m[3]}-${m[2].padStart(2,"0")}-${m[1].padStart(2,"0")}`;
+
+  // Fallback: vom Date-Konstruktor versuchen lassen
+  const dt = new Date(str);
+  if (!isNaN(dt)) return dateToKey(dt);
+  return null;
+}
+
+// Wandelt einen Zahl-String (mit € , . Tausendertrennzeichen) in eine Zahl um
+function parseNumber(str) {
+  if (str == null) return NaN;
+  str = String(str).replace(/[€$\s]/g, "").trim();
+  if (str === "") return NaN;
+  // Deutsche Notation 1.234,56 -> 1234.56
+  if (/,\d{1,2}$/.test(str) && str.includes(".")) {
+    str = str.replace(/\./g, "").replace(",", ".");
+  } else if (str.includes(",") && !str.includes(".")) {
+    str = str.replace(",", ".");
+  }
+  return parseFloat(str);
+}
+
+// Hauptfunktion: CSV-Text einlesen und Tage aggregieren
+function importCsv(text) {
+  // Zeilen aufsplitten und leere entfernen
+  const lines = text.split(/\r?\n/).filter(l => l.trim() !== "");
+  if (lines.length < 2) { toast("CSV scheint leer zu sein."); return; }
+
+  const delim = detectDelimiter(lines[0]);
+  // Direkterer Ansatz: pro Zeile nach dem erkannten Delimiter trennen,
+  // dabei einfache Quote-Behandlung berücksichtigen.
+  function split(line) {
+    const out = []; let cur = "", q = false;
+    for (let i=0;i<line.length;i++){
+      const c=line[i];
+      if(q){ if(c==='"'&&line[i+1]==='"'){cur+='"';i++;} else if(c==='"'){q=false;} else cur+=c; }
+      else { if(c==='"')q=true; else if(c===delim){out.push(cur);cur="";} else cur+=c; }
+    }
+    out.push(cur);
+    return out.map(s=>s.trim());
+  }
+
+  const headers = split(lines[0]);
+
+  // Spalten flexibel zuordnen
+  const dateIdx = findCol(headers, ["datum","date","time","zeit","day","tag","close time","open time"]);
+  const pnlIdx  = findCol(headers, ["p&l","pnl","p/l","profit","gewinn","net","realized","ergebnis","result","gain","betrag"]);
+  const tradesIdx = findCol(headers, ["trades","anzahl","count","#"]);
+  const winsIdx = findCol(headers, ["wins","gewinn-trades","winning","won"]);
+
+  if (dateIdx === -1 || pnlIdx === -1) {
+    toast("Konnte Datum- oder P&L-Spalte nicht erkennen.");
+    alert("CSV-Import fehlgeschlagen:\n\nErkannte Spalten: " + headers.join(", ") +
+          "\n\nEs werden Spalten für Datum (Date/Datum/...) und P&L (PnL/Profit/...) benötigt.");
+    return;
+  }
+
+  // Tage aggregieren: mehrere Trades am selben Tag werden summiert
+  const agg = {}; // key -> { pnl, total, wins }
+  let parsedRows = 0;
+  for (let i = 1; i < lines.length; i++) {
+    const cols = split(lines[i]);
+    const key = normalizeDate(cols[dateIdx]);
+    const pnl = parseNumber(cols[pnlIdx]);
+    if (!key || isNaN(pnl)) continue;
+
+    if (!agg[key]) agg[key] = { pnl: 0, total: 0, wins: 0 };
+    agg[key].pnl += pnl;
+
+    // Trade-Anzahl: explizite Spalte nutzen, sonst jede Zeile = 1 Trade
+    if (tradesIdx !== -1) {
+      const t = parseNumber(cols[tradesIdx]);
+      agg[key].total += isNaN(t) ? 1 : t;
+    } else {
+      agg[key].total += 1;
+    }
+
+    // Gewinn-Trades: explizite Spalte oder per Vorzeichen ableiten
+    if (winsIdx !== -1) {
+      const w = parseNumber(cols[winsIdx]);
+      if (!isNaN(w)) agg[key].wins += w;
+    } else if (tradesIdx === -1 && pnl > 0) {
+      agg[key].wins += 1;   // einzelne Trade-Zeile mit Gewinn
+    }
+    parsedRows++;
+  }
+
+  const keys = Object.keys(agg);
+  if (keys.length === 0) { toast("Keine gültigen Zeilen gefunden."); return; }
+
+  // Auf bestehende Daten prüfen
+  const conflicts = keys.filter(k => data[k]);
+  let overwrite = true;
+  if (conflicts.length > 0) {
+    overwrite = confirm(
+      `${conflicts.length} Tag(e) haben bereits Daten.\n\n` +
+      `OK = vorhandene Tage überschreiben\n` +
+      `Abbrechen = vorhandene Tage behalten (nur neue Tage importieren)`);
+  }
+
+  let imported = 0;
+  for (const k of keys) {
+    if (data[k] && !overwrite) continue;     // bestehende behalten
+    const a = agg[k];
+    // losses aus total und wins ableiten
+    const losses = Math.max(0, a.total - a.wins);
+    data[k] = {
+      pnl: Math.round(a.pnl * 100) / 100,
+      total: a.total,
+      wins: a.wins,
+      losses: losses,
+      note: data[k] && data[k].note ? data[k].note : "",
+      mood: data[k] ? data[k].mood : null,
+    };
+    imported++;
+  }
+
+  saveData();
+  renderCalendar();
+  toast(`${imported} Tag(e) aus ${parsedRows} Zeilen importiert ✓`);
+}
+
+/* =========================================================================
+   JSON EXPORT / IMPORT (vollständiges Backup)
+   ========================================================================= */
+function exportJson() {
+  const backup = {
+    version: 1,
+    exported: new Date().toISOString(),
+    data: data,
+    goals: goals,
+    prefs: prefs,
+  };
+  const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "trading-journal-backup-" + dateToKey(new Date()) + ".json";
+  a.click();
+  URL.revokeObjectURL(url);
+  toast("Backup exportiert ✓");
+}
+
+function importJson(text) {
+  let parsed;
+  try { parsed = JSON.parse(text); }
+  catch(e) { alert("Ungültige JSON-Datei."); return; }
+
+  if (!parsed || typeof parsed !== "object" || !parsed.data) {
+    alert("Diese JSON-Datei enthält keine gültigen Journal-Daten.");
+    return;
+  }
+  if (!confirm("Backup einspielen? Alle aktuellen Daten werden ersetzt.")) return;
+
+  data  = parsed.data  || {};
+  goals = parsed.goals || {};
+  prefs = parsed.prefs || prefs;
+  saveData(); saveGoals(); savePrefs();
+  document.getElementById("showWeekends").checked = !!prefs.showWeekends;
+  renderCalendar();
+  toast("Backup eingespielt ✓");
+}
+
+/* =========================================================================
+   EVENT-LISTENER VERKNÜPFEN
+   ========================================================================= */
+
+// Monatsnavigation
+document.getElementById("prevMonth").addEventListener("click", () => {
+  viewMonth--; if (viewMonth < 0) { viewMonth = 11; viewYear--; }
+  renderCalendar();
+});
+document.getElementById("nextMonth").addEventListener("click", () => {
+  viewMonth++; if (viewMonth > 11) { viewMonth = 0; viewYear++; }
+  renderCalendar();
+});
+document.getElementById("todayBtn").addEventListener("click", () => {
+  const now = new Date();
+  viewYear = now.getFullYear(); viewMonth = now.getMonth();
+  renderCalendar();
+});
+
+// Wochenenden ein-/ausblenden
+const weekendCb = document.getElementById("showWeekends");
+weekendCb.checked = !!prefs.showWeekends;
+weekendCb.addEventListener("change", () => {
+  prefs.showWeekends = weekendCb.checked;
+  savePrefs();
+  renderCalendar();
+});
+
+// Modal-Steuerung
+document.getElementById("modalClose").addEventListener("click", closeModal);
+document.getElementById("modalOverlay").addEventListener("click", (e) => {
+  if (e.target.id === "modalOverlay") closeModal();   // Klick auf Hintergrund schließt
+});
+document.getElementById("fSave").addEventListener("click", saveDay);
+document.getElementById("fDelete").addEventListener("click", deleteDay);
+
+// Live-Winrate aktualisieren bei Eingabe
+document.getElementById("fTotal").addEventListener("input", updateWinrateDisplay);
+document.getElementById("fWins").addEventListener("input", updateWinrateDisplay);
+
+// Stimmungs-Auswahl
+document.querySelectorAll(".mood-option").forEach(opt => {
+  opt.addEventListener("click", () => {
+    // erneuter Klick auf gewählte Stimmung hebt die Auswahl auf
+    selectedMood = (selectedMood === opt.dataset.mood) ? null : opt.dataset.mood;
+    updateMoodUI();
+  });
+});
+
+// Monatsziel-Eingabe speichern
+document.getElementById("goalInput").addEventListener("input", (e) => {
+  const mk = monthKey(viewYear, viewMonth);
+  const val = parseFloat(e.target.value);
+  if (isNaN(val) || val <= 0) delete goals[mk];
+  else goals[mk] = val;
+  saveGoals();
+  renderGoal();
+});
+
+// CSV / JSON Import über verstecktes Datei-Input
+const fileInput = document.getElementById("fileInput");
+let fileImportMode = "csv";   // "csv" oder "json"
+
+document.getElementById("btnImportCsv").addEventListener("click", () => {
+  fileImportMode = "csv";
+  fileInput.accept = ".csv,.txt";
+  fileInput.value = "";
+  fileInput.click();
+});
+document.getElementById("btnImportJson").addEventListener("click", () => {
+  fileImportMode = "json";
+  fileInput.accept = ".json";
+  fileInput.value = "";
+  fileInput.click();
+});
+document.getElementById("btnExportJson").addEventListener("click", exportJson);
+
+fileInput.addEventListener("change", (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = (ev) => {
+    if (fileImportMode === "csv") importCsv(ev.target.result);
+    else importJson(ev.target.result);
+  };
+  reader.readAsText(file);
+});
+
+// Tastatur: Escape schließt Modal, Pfeiltasten wechseln Monat
+document.addEventListener("keydown", (e) => {
+  const modalOpen = document.getElementById("modalOverlay").classList.contains("open");
+  if (e.key === "Escape" && modalOpen) closeModal();
+  if (!modalOpen) {
+    if (e.key === "ArrowLeft")  document.getElementById("prevMonth").click();
+    if (e.key === "ArrowRight") document.getElementById("nextMonth").click();
+  }
+});
+
+// ---- Initiales Rendern ----
+renderCalendar();
+</script>
+</body>
+</html>
